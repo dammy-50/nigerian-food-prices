@@ -41,7 +41,7 @@ stages:
       size: 53
     - path: data/odd_prices.csv
       hash: md5
-      md5: 77902752cc29473cdccf20efcad3ed75
+      md5: 9167fa8b29ef464a52ff94e59d03c23d
       size: 1871
   prepare:
     cmd: python -m foodprices.cli prepare
@@ -109,8 +109,8 @@ stages:
     outs:
     - path: data/backtest_h1.csv
       hash: md5
-      md5: 9eea946ea345835c6b0abd469fc4feb5
-      size: 3217684
+      md5: 6eec26a3a019098d2edde9dad424d0d0
+      size: 3217340
     - path: reports/scores_h1.json
       hash: md5
       md5: 3064e07ea26166bbb16189391f8819bd
@@ -145,12 +145,12 @@ stages:
     outs:
     - path: data/backtest_h3.csv
       hash: md5
-      md5: 54ffbeb053c200735fe71e26ca0a37d8
-      size: 3129984
+      md5: 034b0e2bfbd432f5e1af8f6f9cc468c1
+      size: 3129803
     - path: reports/scores_h3.json
       hash: md5
-      md5: d73b315f819bd9178a08b919432c6b83
-      size: 756
+      md5: e271820b3eaa6d1c125b898dd85384b0
+      size: 757
   evaluate@6:
     cmd: python -m foodprices.cli evaluate 6
     deps:
@@ -181,8 +181,8 @@ stages:
     outs:
     - path: data/backtest_h6.csv
       hash: md5
-      md5: 9ebb53cdfb662203d282097a9fc9b92a
-      size: 3135265
+      md5: 2010f24630b72992483df8d6a51268b3
+      size: 3135054
     - path: reports/scores_h6.json
       hash: md5
       md5: 44cb49df4d4412c0096398cfd89777da
@@ -200,8 +200,8 @@ stages:
       size: 756
     - path: reports/scores_h3.json
       hash: md5
-      md5: d73b315f819bd9178a08b919432c6b83
-      size: 756
+      md5: e271820b3eaa6d1c125b898dd85384b0
+      size: 757
     - path: reports/scores_h6.json
       hash: md5
       md5: 44cb49df4d4412c0096398cfd89777da
@@ -220,16 +220,16 @@ stages:
     deps:
     - path: data/backtest_h1.csv
       hash: md5
-      md5: 9eea946ea345835c6b0abd469fc4feb5
-      size: 3217684
+      md5: 6eec26a3a019098d2edde9dad424d0d0
+      size: 3217340
     - path: data/backtest_h3.csv
       hash: md5
-      md5: 54ffbeb053c200735fe71e26ca0a37d8
-      size: 3129984
+      md5: 034b0e2bfbd432f5e1af8f6f9cc468c1
+      size: 3129803
     - path: data/backtest_h6.csv
       hash: md5
-      md5: 9ebb53cdfb662203d282097a9fc9b92a
-      size: 3135265
+      md5: 2010f24630b72992483df8d6a51268b3
+      size: 3135054
     - path: data/monthly.csv
       hash: md5
       md5: 4412009709fd01a72e8c449eb82d118c
@@ -261,7 +261,7 @@ stages:
       size: 366617
     - path: data/odd_prices.csv
       hash: md5
-      md5: 77902752cc29473cdccf20efcad3ed75
+      md5: 9167fa8b29ef464a52ff94e59d03c23d
       size: 1871
     - path: live/champion.json
       hash: md5
@@ -277,8 +277,8 @@ stages:
       size: 756
     - path: reports/scores_h3.json
       hash: md5
-      md5: d73b315f819bd9178a08b919432c6b83
-      size: 756
+      md5: e271820b3eaa6d1c125b898dd85384b0
+      size: 757
     - path: reports/scores_h6.json
       hash: md5
       md5: 44cb49df4d4412c0096398cfd89777da
