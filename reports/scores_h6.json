@@ -1,0 +1,36 @@
+{
+  "rise": {
+    "passes": false,
+    "model_error": 0.186479,
+    "usual_error": 0.180764
+  },
+  "methods": {
+    "lgbm": {
+      "mape": 0.37163,
+      "median_ape": 0.256722,
+      "block_0": 0.523941,
+      "block_1": 0.539962,
+      "block_2": 0.335452,
+      "block_3": 0.192896,
+      "coverage": 0.621723
+    },
+    "lgbm_half": {
+      "mape": 0.342018,
+      "median_ape": 0.227145,
+      "block_0": 0.39655,
+      "block_1": 0.488684,
+      "block_2": 0.374754,
+      "block_3": 0.174439,
+      "coverage": 0.587795
+    },
+    "same_price": {
+      "mape": 0.334127,
+      "median_ape": 0.222821,
+      "block_0": 0.310819,
+      "block_1": 0.448542,
+      "block_2": 0.423341,
+      "block_3": 0.18385,
+      "coverage": 0.57039
+    }
+  }
+}

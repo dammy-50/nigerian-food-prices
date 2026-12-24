@@ -1,0 +1,17 @@
+{
+  "1": {
+    "method": "same_price",
+    "reason": "Nothing beat the live method. Model, half strength: error 1.0% lower, better in 3 of 4 periods; Model: error 0.7% higher, better in 2 of 4 periods.",
+    "rise_on": false
+  },
+  "3": {
+    "method": "same_price",
+    "reason": "Nothing beat the live method. Model, half strength: error 1.2% lower, better in 2 of 4 periods; Model: error 4.2% higher, better in 1 of 4 periods.",
+    "rise_on": true
+  },
+  "6": {
+    "method": "same_price",
+    "reason": "Nothing beat the live method. Model, half strength: error 2.4% higher, better in 2 of 4 periods; Model: error 11.2% higher, better in 1 of 4 periods.",
+    "rise_on": false
+  }
+}

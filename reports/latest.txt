@@ -1,0 +1,50 @@
+FOOD PRICE FORECASTS: PRICES UP TO 2026-11
+
+1. WHAT IS LIVE
+
+1 month ahead: Simple guess
+  The simple guess stays live: the price is forecast to stay the same.
+  Why: Nothing beat the live method. Model, half strength: error 1.0% lower, better in 3 of 4 periods; Model: error 0.7% higher, better in 2 of 4 periods.
+  Chance of a sharp rise: hidden, because it did not pass its test.
+
+3 months ahead: Simple guess
+  The simple guess stays live: the price is forecast to stay the same.
+  Why: Nothing beat the live method. Model, half strength: error 1.2% lower, better in 2 of 4 periods; Model: error 4.2% higher, better in 1 of 4 periods.
+  Chance of a sharp rise: shown.
+
+6 months ahead: Simple guess
+  The simple guess stays live: the price is forecast to stay the same.
+  Why: Nothing beat the live method. Model, half strength: error 2.4% higher, better in 2 of 4 periods; Model: error 11.2% higher, better in 1 of 4 periods.
+  Chance of a sharp rise: hidden, because it did not pass its test.
+
+2. TEST SCORES, LAST 24 MONTHS
+
+Average error, and how often the real price landed inside the 80% range.
+
+1 month ahead
+  Model, half strength   11.0% error   81% in range
+  Simple guess           11.1% error   82% in range
+  Model                  11.1% error   81% in range
+
+3 months ahead
+  Model, half strength   22.5% error   75% in range
+  Simple guess           22.7% error   77% in range
+  Model                  23.7% error   73% in range
+
+6 months ahead
+  Simple guess           33.4% error   57% in range
+  Model, half strength   34.2% error   59% in range
+  Model                  37.2% error   62% in range
+  Warning: these ranges were too narrow. They held 57%, not 80%.
+
+3. LIVE FORECASTS MARKED SO FAR
+
+None yet. The first forecasts are waiting for their real prices.
+
+4. THE DATA
+
+Recent price moves look normal (score 0.18, limit 0.25).
+Markets with no price in the last 2 months: none.
+Odd prices in the last 3 months, to check by eye: 0.
+
+Prices: FEWS NET (Famine Early Warning Systems Network), fews.net.

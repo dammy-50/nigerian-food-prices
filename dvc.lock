@@ -1,0 +1,286 @@
+schema: '2.0'
+stages:
+  fetch:
+    cmd: python -m foodprices.cli fetch 2026-11
+    deps:
+    - path: src/foodprices/config.py
+      hash: md5
+      md5: 6c215ced07aae5c4664634935b0b9ac4
+      size: 519
+    - path: src/foodprices/fetch.py
+      hash: md5
+      md5: 954f3443d48b5e94978a7ad6eae14576
+      size: 2299
+    params:
+      params.yaml:
+        through: 2026-11
+    outs:
+    - path: data/raw/prices.csv
+      hash: md5
+      md5: 599a04f637902b77add84b17b78adcf0
+      size: 4869273
+  check:
+    cmd: python -m foodprices.cli check
+    deps:
+    - path: data/raw/prices.csv
+      hash: md5
+      md5: 599a04f637902b77add84b17b78adcf0
+      size: 4869273
+    - path: src/foodprices/check.py
+      hash: md5
+      md5: fc5dbfe80874bff95140fcb4dc785e7f
+      size: 2842
+    outs:
+    - path: data/check.json
+      hash: md5
+      md5: 541f409e91bfa3fffe5831c028aff4e7
+      size: 53
+    - path: data/odd_prices.csv
+      hash: md5
+      md5: 77902752cc29473cdccf20efcad3ed75
+      size: 1871
+  prepare:
+    cmd: python -m foodprices.cli prepare
+    deps:
+    - path: data/check.json
+      hash: md5
+      md5: 541f409e91bfa3fffe5831c028aff4e7
+      size: 53
+    - path: data/raw/prices.csv
+      hash: md5
+      md5: 599a04f637902b77add84b17b78adcf0
+      size: 4869273
+    - path: src/foodprices/prepare.py
+      hash: md5
+      md5: 3dcaf339819ade0e3720c0c209f06929
+      size: 4100
+    outs:
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+  mark:
+    cmd: python -m foodprices.cli mark
+    deps:
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+    - path: src/foodprices/track.py
+      hash: md5
+      md5: 1b4fcdeb5d001b4f5185ac6f29be44d0
+      size: 4558
+    outs:
+    - path: live/track_record.csv
+      hash: md5
+      md5: ee0250639189ea3807d6fc1cefc03e36
+      size: 97
+  evaluate@1:
+    cmd: python -m foodprices.cli evaluate 1
+    deps:
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+    - path: src/foodprices/evaluate.py
+      hash: md5
+      md5: 4266f8a9ab404a76bc53e7b961ae8a61
+      size: 3572
+    - path: src/foodprices/models.py
+      hash: md5
+      md5: b7bcd8d19a302c1663941c8f67a5bc9f
+      size: 1809
+    - path: src/foodprices/prepare.py
+      hash: md5
+      md5: 3dcaf339819ade0e3720c0c209f06929
+      size: 4100
+    - path: src/foodprices/ranges.py
+      hash: md5
+      md5: a9ac6e6aa3504d8626bad3f5ea08172e
+      size: 1680
+    - path: src/foodprices/rise.py
+      hash: md5
+      md5: d8244337f5d27badc9eef9b411617a38
+      size: 2616
+    outs:
+    - path: data/backtest_h1.csv
+      hash: md5
+      md5: 9eea946ea345835c6b0abd469fc4feb5
+      size: 3217684
+    - path: reports/scores_h1.json
+      hash: md5
+      md5: 3064e07ea26166bbb16189391f8819bd
+      size: 756
+  evaluate@3:
+    cmd: python -m foodprices.cli evaluate 3
+    deps:
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+    - path: src/foodprices/evaluate.py
+      hash: md5
+      md5: 4266f8a9ab404a76bc53e7b961ae8a61
+      size: 3572
+    - path: src/foodprices/models.py
+      hash: md5
+      md5: b7bcd8d19a302c1663941c8f67a5bc9f
+      size: 1809
+    - path: src/foodprices/prepare.py
+      hash: md5
+      md5: 3dcaf339819ade0e3720c0c209f06929
+      size: 4100
+    - path: src/foodprices/ranges.py
+      hash: md5
+      md5: a9ac6e6aa3504d8626bad3f5ea08172e
+      size: 1680
+    - path: src/foodprices/rise.py
+      hash: md5
+      md5: d8244337f5d27badc9eef9b411617a38
+      size: 2616
+    outs:
+    - path: data/backtest_h3.csv
+      hash: md5
+      md5: 54ffbeb053c200735fe71e26ca0a37d8
+      size: 3129984
+    - path: reports/scores_h3.json
+      hash: md5
+      md5: d73b315f819bd9178a08b919432c6b83
+      size: 756
+  evaluate@6:
+    cmd: python -m foodprices.cli evaluate 6
+    deps:
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+    - path: src/foodprices/evaluate.py
+      hash: md5
+      md5: 4266f8a9ab404a76bc53e7b961ae8a61
+      size: 3572
+    - path: src/foodprices/models.py
+      hash: md5
+      md5: b7bcd8d19a302c1663941c8f67a5bc9f
+      size: 1809
+    - path: src/foodprices/prepare.py
+      hash: md5
+      md5: 3dcaf339819ade0e3720c0c209f06929
+      size: 4100
+    - path: src/foodprices/ranges.py
+      hash: md5
+      md5: a9ac6e6aa3504d8626bad3f5ea08172e
+      size: 1680
+    - path: src/foodprices/rise.py
+      hash: md5
+      md5: d8244337f5d27badc9eef9b411617a38
+      size: 2616
+    outs:
+    - path: data/backtest_h6.csv
+      hash: md5
+      md5: 9ebb53cdfb662203d282097a9fc9b92a
+      size: 3135265
+    - path: reports/scores_h6.json
+      hash: md5
+      md5: 44cb49df4d4412c0096398cfd89777da
+      size: 754
+  promote:
+    cmd: python -m foodprices.cli promote
+    deps:
+    - path: reports/scores_h1.json
+      hash: md5
+      md5: 3064e07ea26166bbb16189391f8819bd
+      size: 756
+    - path: reports/scores_h3.json
+      hash: md5
+      md5: d73b315f819bd9178a08b919432c6b83
+      size: 756
+    - path: reports/scores_h6.json
+      hash: md5
+      md5: 44cb49df4d4412c0096398cfd89777da
+      size: 754
+    - path: src/foodprices/promote.py
+      hash: md5
+      md5: 1c889e2c504c13c99b4ff1a2af427953
+      size: 2658
+    outs:
+    - path: live/champion.json
+      hash: md5
+      md5: 473edc44170221d8ad5e64335e516961
+      size: 705
+  forecast:
+    cmd: python -m foodprices.cli forecast
+    deps:
+    - path: data/backtest_h1.csv
+      hash: md5
+      md5: 9eea946ea345835c6b0abd469fc4feb5
+      size: 3217684
+    - path: data/backtest_h3.csv
+      hash: md5
+      md5: 54ffbeb053c200735fe71e26ca0a37d8
+      size: 3129984
+    - path: data/backtest_h6.csv
+      hash: md5
+      md5: 9ebb53cdfb662203d282097a9fc9b92a
+      size: 3135265
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+    - path: live/champion.json
+      hash: md5
+      md5: 473edc44170221d8ad5e64335e516961
+      size: 705
+    - path: src/foodprices/track.py
+      hash: md5
+      md5: 1b4fcdeb5d001b4f5185ac6f29be44d0
+      size: 4558
+    outs:
+    - path: live/forecasts
+      hash: md5
+      md5: 0a7b75fbf2c6115ab8b103a0634b89cc.dir
+      size: 80257
+      nfiles: 1
+  report:
+    cmd: python -m foodprices.cli report
+    deps:
+    - path: data/check.json
+      hash: md5
+      md5: 541f409e91bfa3fffe5831c028aff4e7
+      size: 53
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
+    - path: data/odd_prices.csv
+      hash: md5
+      md5: 77902752cc29473cdccf20efcad3ed75
+      size: 1871
+    - path: live/champion.json
+      hash: md5
+      md5: 473edc44170221d8ad5e64335e516961
+      size: 705
+    - path: live/track_record.csv
+      hash: md5
+      md5: ee0250639189ea3807d6fc1cefc03e36
+      size: 97
+    - path: reports/scores_h1.json
+      hash: md5
+      md5: 3064e07ea26166bbb16189391f8819bd
+      size: 756
+    - path: reports/scores_h3.json
+      hash: md5
+      md5: d73b315f819bd9178a08b919432c6b83
+      size: 756
+    - path: reports/scores_h6.json
+      hash: md5
+      md5: 44cb49df4d4412c0096398cfd89777da
+      size: 754
+    - path: src/foodprices/report.py
+      hash: md5
+      md5: 7efb735c61fd7f5e703d1a2b3dce202f
+      size: 2965
+    outs:
+    - path: reports/latest.txt
+      hash: md5
+      md5: 907bb70e9def69d0f66b63a2d8139213
+      size: 2025
