@@ -1,0 +1,73 @@
+# The whole pipeline: uv run dvc repro
+# `cache: false` files are small and kept in git, so GitHub shows what changed.
+stages:
+  fetch:
+    cmd: python -m foodprices.cli fetch ${through}
+    deps: [src/foodprices/fetch.py, src/foodprices/config.py]
+    params: [through]
+    outs: [data/raw/prices.csv]
+  check:
+    cmd: python -m foodprices.cli check
+    deps: [data/raw/prices.csv, src/foodprices/check.py]
+    outs: [data/check.json, data/odd_prices.csv]
+  prepare:
+    cmd: python -m foodprices.cli prepare
+    # check.json is listed so that nothing is built on data that failed its checks.
+    deps: [data/raw/prices.csv, data/check.json, src/foodprices/prepare.py]
+    outs: [data/monthly.csv]
+  mark:
+    # Also reads live/forecasts. That is not listed because a later stage writes it, and
+    # nothing new can be marked until data/monthly.csv changes.
+    cmd: python -m foodprices.cli mark
+    deps: [data/monthly.csv, src/foodprices/track.py]
+    outs:
+      - live/track_record.csv: {cache: false}
+  evaluate:
+    foreach: [1, 3, 6]
+    do:
+      cmd: python -m foodprices.cli evaluate ${item}
+      deps:
+        - data/monthly.csv
+        - src/foodprices/prepare.py
+        - src/foodprices/models.py
+        - src/foodprices/evaluate.py
+        - src/foodprices/ranges.py
+        - src/foodprices/rise.py
+      outs: ["data/backtest_h${item}.csv"]
+      metrics:
+        - reports/scores_h${item}.json: {cache: false}
+  promote:
+    cmd: python -m foodprices.cli promote
+    deps:
+      - reports/scores_h1.json
+      - reports/scores_h3.json
+      - reports/scores_h6.json
+      - src/foodprices/promote.py
+    outs:
+      # `persist` keeps last month's champion in place, because the new one is judged against it.
+      - live/champion.json: {cache: false, persist: true}
+  forecast:
+    cmd: python -m foodprices.cli forecast
+    deps:
+      - data/monthly.csv
+      - data/backtest_h1.csv
+      - data/backtest_h3.csv
+      - data/backtest_h6.csv
+      - live/champion.json
+      - src/foodprices/track.py
+    outs:
+      - live/forecasts: {cache: false, persist: true}
+  report:
+    cmd: python -m foodprices.cli report
+    deps:
+      - data/monthly.csv
+      - data/check.json
+      - data/odd_prices.csv
+      - live/champion.json
+      - live/track_record.csv
+      - reports/scores_h1.json
+      - reports/scores_h3.json
+      - reports/scores_h6.json
+      - src/foodprices/report.py
+    outs:
+      - reports/latest.txt: {cache: false}

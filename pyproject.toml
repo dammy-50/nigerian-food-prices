@@ -15,7 +15,12 @@ dependencies = [
 pipeline = ["dvc>=3.50", "lightgbm>=4.5", "mlflow>=3", "scikit-learn>=1.5"]
 
 [dependency-groups]
-dev = ["pytest>=8", "pyyaml>=6", "ruff>=0.6"]
+dev = [
+    "pytest>=8",
+    "pytest-xdist>=3.9.0",
+    "pyyaml>=6",
+    "ruff>=0.6",
+]
 
 [build-system]
 requires = ["hatchling"]
