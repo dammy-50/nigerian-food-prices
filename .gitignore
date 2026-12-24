@@ -2,3 +2,12 @@ data/raw/
 .venv/
 .env
 __pycache__/
+data/*.csv
+data/*.parquet
+mlflow.db
+mlruns/
+mlartifacts/
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+*.egg-info/
