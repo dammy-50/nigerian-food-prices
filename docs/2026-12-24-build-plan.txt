@@ -1,0 +1,346 @@
+# Nigerian Food Price Forecasting Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
+> or superpowers:executing-plans to implement this plan task by task. Steps use checkbox
+> (`- [ ]`) syntax for tracking.
+
+**Goal:** A pipeline that forecasts food prices 1, 3 and 6 months ahead for 9 Nigerian
+markets, gives honest price ranges, and lets a model go live only when it beats the
+"same price" guess.
+
+**Architecture:** A Python package `foodprices` with one small module per step (fetch,
+check, prepare, models, evaluate, ranges, promote, track, api). DVC runs the steps in order,
+MLflow records experiments, and a monthly GitHub Action opens a pull request with a report.
+
+**Tech Stack:** Python 3.12, uv, pandas, numpy, lightgbm, scikit-learn, dvc, mlflow, fastapi,
+uvicorn, httpx, pytest, ruff, Docker, GitHub Actions.
+
+**Spec:** docs/2026-12-24-design.txt
+
+
+## In plain words (for the owner)
+
+1. Tasks 1-3 get the prices, check them and tidy them into one table.
+2. Tasks 4-7 make forecasts, mark them fairly, set the ranges and decide what goes live.
+3. Task 8 keeps a record of live forecasts and marks them when real prices arrive.
+4. Task 9 joins the steps together. Task 10 is the API and container.
+5. Task 11 is the monthly run. Task 12 is the notebook and README.
+
+Nothing goes on GitHub until you say yes. Tasks 10 and 11 can only be fully proved there,
+because Docker is not installed on this PC.
+
+
+## Global Constraints
+
+- States: Kano, Oyo, Katsina, Zamfara, Borno, Adamawa, Yobe. Horizons: 1, 3, 6 months.
+- Never forecast: Cattle (Male), Goats (Male), Sheep (Male), Gasoline, Diesel. The two fuels
+  are clues only.
+- A series = (admin_1, market, product, price_type, unit, product_source).
+- Eligible at month t: at least 30 prices in months t-35..t and one in t-1..t. Judged only
+  with data up to t, so the test cannot pick winners with hindsight.
+- Missing months stay missing.
+- Promotion: average error at least 3% lower than the champion, and better in at least 3 of
+  4 six-month blocks.
+- Ranges aim for 80%. Data older than 75 days carries a warning.
+- Tests never use the internet. Raw data, .env and MLflow files are never committed.
+- FEWS NET is credited in the README, the API description and the notebook.
+- Plain, everyday English in the README and reports. No claim of beating the simple guess
+  unless the gate says so.
+- Look up current docs (Context7) before using DVC, MLflow, LightGBM or FastAPI calls.
+
+
+## Review Focus
+
+- A market is silent for its latest month: forecast from its last price, and state the month
+  used, instead of returning blank or today's date. (Task 8)
+- FEWS NET corrects an old price: the next run uses the new value and does not duplicate the
+  row. (Task 1)
+- The same food appears in two units or two sources: never averaged together. (Task 3)
+- The live model gets worse than the simple guess: fall back to the simple guess. (Task 7)
+- The monthly run happens twice in one month: saved forecasts are not overwritten. (Task 8)
+
+
+## File Structure
+
+  src/foodprices/config.py     constants above, paths, FEWS NET URL
+  src/foodprices/fetch.py      download and combine raw prices
+  src/foodprices/check.py      stop on broken data, list odd prices
+  src/foodprices/prepare.py    monthly table and model clues
+  src/foodprices/models.py     the three forecasting methods
+  src/foodprices/evaluate.py   fair test over past months
+  src/foodprices/ranges.py     80% price ranges
+  src/foodprices/rise.py       chance of a sharp rise
+  src/foodprices/promote.py    what goes live
+  src/foodprices/track.py      save live forecasts, mark them, spot drift
+  src/foodprices/report.py     monthly report in plain English
+  src/foodprices/cli.py        `python -m foodprices.cli <step>`
+  src/foodprices/api.py        FastAPI app
+  tests/fixtures/fews_sample.csv   small real extract, under 300 KB
+  dvc.yaml, params.yaml, Dockerfile, .github/workflows/ci.yml, monthly.yml
+  live/champion.json, live/forecasts/YYYY-MM.csv, live/track_record.csv   (committed)
+  notebooks/01_the_whole_story.ipynb, README.md
+
+
+### Task 1: Project setup and fetch
+
+**Files:** Create pyproject.toml, config.py, fetch.py, tests/test_fetch.py,
+tests/fixtures/fews_sample.csv (Kano and Oyo, 6 foods plus both fuels, 2018 onwards, cut from
+data/raw/fewsnet).
+
+**Interfaces:** Produces
+`fetch_prices(start: date, end: date, client: httpx.Client | None = None) -> pd.DataFrame`,
+`combine(frames: list[pd.DataFrame]) -> pd.DataFrame`, `class FetchError(Exception)`.
+Columns kept: the six series columns, period_date, value.
+
+- [ ] Write failing tests:
+  - `test_combine_keeps_latest_value_for_a_corrected_price`: same series and date with
+    100 then 120 gives one row with 120
+  - `test_fetch_asks_for_nigeria_in_two_year_chunks`: 2008-01-01 to 2011-12-31 makes 2 calls,
+    each with country_code=NG and format=csv (use httpx.MockTransport)
+  - `test_fetch_raises_after_three_failed_tries`: HTTP 500 three times raises FetchError
+- [ ] Run `uv run pytest tests/test_fetch.py -q`. Expected: fails, module missing
+- [ ] Implement. Endpoint https://fdw.fews.net/api/marketpricefacts/, 90 second timeout,
+  waits of 5 and 20 seconds between tries, `sleep` passed in so tests are instant
+- [ ] Run again. Expected: 3 passed
+- [ ] Commit "feat: fetch FEWS NET prices"
+
+
+### Task 2: Data checks
+
+**Files:** Create check.py, tests/test_check.py
+
+**Interfaces:** Consumes the Task 1 frame. Produces
+`check(df: pd.DataFrame, today: date) -> CheckResult` with fields `errors: list[str]`,
+`odd_prices: pd.DataFrame`, `silent_markets: list[str]`, `newest: date`, `ok: bool` (true when errors is empty).
+
+- [ ] Write failing tests:
+  - `test_missing_column_is_an_error` (drop "unit")
+  - `test_zero_or_negative_price_is_an_error`
+  - `test_future_date_is_an_error`
+  - `test_blank_unit_is_an_error`
+  - `test_silent_market_is_listed_and_the_run_continues`: no price in the last 2 months puts
+    it in silent_markets and ok stays true
+  - `test_no_recent_prices_anywhere_is_an_error`
+  - `test_big_jump_is_listed_not_removed`: 100 to 350 in one month appears in odd_prices,
+    ok stays true and the input is unchanged
+- [ ] Run. Expected: fails. Implement: a jump is odd when the price is over 3 times, or
+  under one third of, the previous month in that series. Run. Expected: 7 passed
+- [ ] Commit "feat: stop on broken data and list odd prices"
+
+
+### Task 3: Monthly table and clues
+
+**Files:** Create prepare.py, tests/test_prepare.py
+
+**Interfaces:** Produces
+`monthly_table(df) -> pd.DataFrame` (rows = series, columns = every month as Period[M]),
+`eligible(table, t: pd.Period) -> pd.Index`,
+`features(table, h: int) -> pd.DataFrame` (one row per series and month, with `target` =
+log price at t+h minus log price at t, blank when unknown).
+Clues: log moves over 1, 2, 3, 6, 12 months; gap from own 12-month average; average 1 and 3
+month move of the same food and of the same market; fuel moves over 1 and 3 months; move over
+the same calendar months one year before; target calendar month; food, market, price type.
+
+- [ ] Write failing tests:
+  - `test_two_units_stay_two_series`
+  - `test_missing_months_stay_missing`
+  - `test_eligible_ignores_later_months`: blanking every month after t gives the same answer
+  - `test_features_never_see_the_future`: multiply all prices after t by 10; every clue at
+    months <= t is unchanged. Check for h = 1, 3 and 6
+  - `test_fuels_and_livestock_are_not_forecast`
+- [ ] Run. Expected: fails. Implement with vectorised pandas/numpy. Run. Expected: 5 passed
+- [ ] Commit "feat: build the monthly table and model clues"
+
+
+### Task 4: Forecasting methods
+
+**Files:** Create models.py, tests/test_models.py
+
+**Interfaces:** Produces `METHODS = ("same_price", "lgbm", "lgbm_half")`,
+`fit(method: str, X, y, age_months) -> Fitted`, `Fitted.predict(X) -> np.ndarray` (log move).
+same_price always gives 0. lgbm_half is half of the lgbm move. The list is fixed now, so we do
+not keep adding models until one wins by luck.
+
+LightGBM settings, from the early test: objective l1, 300 trees, learning rate 0.03, 15 leaves,
+min_child_samples 60, subsample 0.8 every round, colsample 0.7, reg_lambda 5, seed 0,
+row weight 0.5 ** (age_months / 48).
+
+- [ ] Write failing tests: `test_same_price_predicts_no_change`,
+  `test_half_model_is_half_the_full_model`, `test_same_seed_gives_same_forecast`,
+  `test_unknown_method_raises_value_error`
+- [ ] Run. Expected: fails. Implement. Run. Expected: 4 passed
+- [ ] Commit "feat: add the three forecasting methods"
+
+
+### Task 5: Fair test and price ranges
+
+**Files:** Create evaluate.py, ranges.py, tests/test_evaluate.py, tests/test_ranges.py
+
+**Interfaces:** Produces
+`backtest(table, h: int, methods=METHODS, months: int = 24, refit_every: int = 3) ->
+pd.DataFrame` with columns series_id, made, target_month, method, price_now, predicted, actual,
+block (0-3);
+`score(bt) -> pd.DataFrame` (method, mape, median_ape, block_0..block_3);
+`add_ranges(bt, level: float = 0.8) -> pd.DataFrame` adding low and high;
+`coverage(bt) -> float`.
+
+The 24 months are the last 24 TARGET months, so every horizon has 4 full blocks. (The early
+test counted from the month the forecast was made, which left 6 months ahead with only 3.)
+
+Ranges: take past log errors of the same method and horizon whose real price was already known
+when the forecast was made. low/high = predicted times exp of their 10th and 90th percentiles,
+using the same food's errors when it has 40 or more, otherwise all foods. Start the backtest
+12 months early so the first ranges have errors to learn from, then drop those months.
+
+- [ ] Write failing tests:
+  - `test_training_rows_were_known_when_forecast_was_made`: record the rows passed to `fit`;
+    each has month + h <= month the forecast was made
+  - `test_every_horizon_has_four_blocks`
+  - `test_mape_on_known_numbers`: predicted 110 and 80 against 100 gives 0.15
+  - `test_ranges_cover_about_80_percent`: 5,000 made-up normal errors give coverage between
+    0.77 and 0.83
+  - `test_ranges_ignore_errors_not_yet_known`
+- [ ] Run. Expected: fails. Implement. Run. Expected: 5 passed
+- [ ] Run once on the real data, one process per horizon. Expected: same-price error close to
+  the early test (11%, 22%, 34%). A gap of over 3 points means a bug: find it first
+- [ ] Commit "feat: test methods fairly and set honest price ranges"
+
+
+### Task 6: Chance of a sharp rise
+
+**Files:** Create rise.py, tests/test_rise.py
+
+**Interfaces:** Produces `rise_backtest(table, h) -> pd.DataFrame` (made, target_month, chance,
+usual_chance, rose, block) and `rise_passes(bt) -> bool`.
+rose = actual is more than 20% above price_now. usual_chance = how often that food rose that
+much in the past, using only known months. Model: LightGBM binary with Task 4's settings.
+It passes when its Brier score is at least 3% lower than the usual chance's, and lower in at
+least 3 of 4 blocks.
+
+- [ ] Write failing tests: `test_exactly_20_percent_is_not_a_sharp_rise`,
+  `test_usual_chance_uses_only_known_months`, `test_rise_passes_needs_three_blocks`
+- [ ] Run. Expected: fails. Implement. Run. Expected: 3 passed
+- [ ] Commit "feat: estimate the chance of a sharp rise"
+
+
+### Task 7: Deciding what goes live
+
+**Files:** Create promote.py, tests/test_promote.py
+
+**Interfaces:** Produces `decide(scores: pd.DataFrame, champion: str) -> Decision` with fields
+`method: str`, `reason: str`, and `write_champion(path, decisions: dict[int, Decision],
+rise: dict[int, bool])`. champion.json holds method, reason and rise_on for each horizon.
+Every method is marked on the same months.
+
+- [ ] Write failing tests:
+  - `test_3_percent_better_and_3_blocks_wins`: 0.2230 against 0.2163 is promoted
+  - `test_2_percent_better_is_not_enough`
+  - `test_better_on_average_but_only_2_blocks_loses`
+  - `test_live_model_worse_than_same_price_falls_back`: champion lgbm 0.24, same_price 0.23
+    gives same_price
+  - `test_no_champion_file_starts_with_same_price`
+- [ ] Run. Expected: fails. Implement. When two pass, take the lower error. Run. Expected:
+  5 passed
+- [ ] Commit "feat: only let a model go live when it earns it"
+
+
+### Task 8: Live forecasts, marking and drift
+
+**Files:** Create track.py, tests/test_track.py
+
+**Interfaces:** Produces
+`make_forecasts(table, champion: dict, backtests: dict[int, pd.DataFrame]) -> pd.DataFrame` (series columns, made_from_month,
+horizon, target_month, price_now, predicted, low, high, rise_chance, method),
+`save_forecasts(df, folder) -> Path`, `mark(folder, table) -> pd.DataFrame`,
+`drift(table) -> DriftResult` (score, moved: bool).
+It refits the live method on all known prices, and takes ranges from that method's errors in
+`backtests` (keyed by horizon).
+Drift compares the last 3 months of one-month moves with the 36 months before them, using the
+population stability index in 10 equal-count bins. moved = score above 0.25.
+
+- [ ] Write failing tests:
+  - `test_silent_market_uses_last_price_and_says_which_month`
+  - `test_second_run_in_a_month_does_not_overwrite`
+  - `test_mark_skips_months_that_have_not_happened`
+  - `test_mark_scores_same_price_alongside`: each marked row also has the same-price error
+  - `test_drift_flags_a_doubling_and_not_a_quiet_period`
+- [ ] Run. Expected: fails. Implement. Run. Expected: 5 passed
+- [ ] Commit "feat: save live forecasts and mark them later"
+
+
+### Task 9: Joining the steps with DVC and MLflow
+
+**Files:** Create cli.py, report.py, dvc.yaml, params.yaml, tests/test_cli.py,
+tests/test_report.py
+
+**Interfaces:** Commands `fetch`, `check`, `prepare`, `evaluate --horizon H`, `promote`,
+`forecast`, `report`. DVC stages use the same names; evaluate runs once per horizon.
+`write_report(...) -> str` produces reports/latest.txt. MLflow uses `sqlite:///mlflow.db` and
+logs, per horizon and method: settings, average error, block errors, coverage, git commit and
+the data file's hash.
+
+- [ ] Write failing tests:
+  - `test_check_command_stops_the_pipeline_on_bad_data` (exit code 1, prepare not run)
+  - `test_whole_pipeline_runs_on_the_sample` (from check to report, no internet; champion.json
+    and one forecast file exist)
+  - `test_report_says_when_the_simple_guess_won` (contains "The simple guess stays live")
+  - `test_report_lists_silent_markets_and_odd_prices`
+- [ ] Run. Expected: fails. Implement. Run. Expected: 4 passed
+- [ ] Run `uv run dvc repro` on the real data, then again. Expected: the second run says
+  everything is up to date
+- [ ] Commit "feat: run the whole pipeline with one command"
+
+
+### Task 10: API, container and tests on GitHub
+
+**Files:** Create api.py, tests/test_api.py, Dockerfile, .dockerignore,
+.github/workflows/ci.yml
+
+**Interfaces:** `create_app(live_dir: Path, today: Callable[[], date] = date.today) -> FastAPI`.
+GET /health, /markets, /forecast?market=&product=&price_type=&months=, /track-record.
+
+- [ ] Write failing tests:
+  - `test_forecast_returns_price_range_and_method`
+  - `test_unknown_market_returns_404_with_valid_choices`
+  - `test_months_must_be_1_3_or_6` (422)
+  - `test_old_data_carries_a_warning` (76 days yes, 75 days no)
+  - `test_rise_chance_is_hidden_when_it_failed_its_test`
+  - `test_two_units_returns_both_forecasts`
+- [ ] Run. Expected: fails. Implement. The API only reads files in live/, so the container
+  does not need LightGBM. Run. Expected: 6 passed
+- [ ] Dockerfile: python:3.12-slim, user 1000, port 7860. CI: ruff, pytest, then build the
+  image and curl /health
+- [ ] Commit "feat: serve forecasts through an API"
+
+
+### Task 11: Monthly run
+
+**Files:** Create .github/workflows/monthly.yml, tests/test_monthly_workflow.py
+
+- [ ] Write a failing test that reads the YAML: runs on day 10 of each month and by hand; has
+  only contents and pull-requests write access; never pushes to main; runs mark before
+  evaluate
+- [ ] Implement: fetch, check, mark, drift, evaluate, promote, forecast, report, then open a
+  pull request with the report as its text. If fetch or check fails, open an issue instead and
+  leave live/ alone. Each run downloads the full history from FEWS NET, so it needs no
+  stored copy, and attaches mlflow.db to the run for download. DVC and MLflow stay on this
+  PC until the owner agrees to a hosting account. Run. Expected: passes
+- [ ] Commit "feat: update every month through a pull request"
+- [ ] AFTER the owner agrees to publish: allow Actions to open pull requests in the repo
+  settings, start one run by hand and read the pull request it opens
+
+
+### Task 12: Notebook and README
+
+**Files:** Create notebooks/01_the_whole_story.ipynb, README.md, LICENSE (MIT, code only)
+
+- [ ] Notebook: open the data, show Kano (Dawanau) and Ibadan (Bodija), run the fair test for
+  one horizon in under 5 minutes, show ranges against real prices, explain the decision
+- [ ] README: the question, the honest results table with coverage, the go-live rule and what
+  it decided, how to run it, the limits (Lagos stops in January 2025, the 24 test months were
+  already looked at in development, live record is still short), credit to FEWS NET
+- [ ] Load the dataviz skill before drawing charts, and the humanizer skill for the README
+- [ ] Run every notebook cell locally from top to bottom. Expected: no errors
+- [ ] AFTER the owner agrees to publish: add the "Open in Colab" link and run it there once
+- [ ] Commit "docs: tell the whole story"
+- [ ] Final check: full tests, ruff, one fresh reviewer over the whole branch
