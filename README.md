@@ -1,60 +1,93 @@
 # Nigerian food price forecasting
 
-What will millet cost in Kano in three months, and how sure can we be?
+**This project tries to answer a question many Nigerian families and traders ask: what will food cost in a few months?**
 
-This project forecasts food prices 1, 3 and 6 months ahead for nine markets in seven Nigerian states. It collects new prices, tests its own models every month, and refuses to use one that has not earned its place.
+Every month it collects food prices from nine Nigerian markets, works out what each food may cost 1, 3 and 6 months later, and then checks how close its earlier answers were.
 
-So far, none has. The best forecast for all three time spans is still "the price stays the same", and that is what the system uses.
+## An example
 
-## Results
+In November 2026, millet sold for about **₦454 per kg** at Dawanau market in Kano. Ask the system about February 2027 and it answers:
 
-I tested three methods on the last 24 months of prices (December 2024 to November 2026). Each forecast used only what was known on the day it was made.
+| | |
+|---|---|
+| Best estimate | ₦454 per kg |
+| Likely to fall between | ₦313 and ₦640 |
+| Chance of a sharp rise (more than 20%) | 45% |
 
-| Months ahead | Simple guess (same price) | Model | Model, half strength | Live now |
-|---|---|---|---|---|
-| 1 | 11.1% error | 11.1% | 11.0% | Simple guess |
-| 3 | 22.7% error | 23.7% | 22.5% | Simple guess |
-| 6 | 33.4% error | 37.2% | 34.2% | Simple guess |
+The range matters as much as the estimate. Someone buying millet for a shop can see that ₦454 is only the middle of a wide spread, and plan for a bad month.
 
-The model is LightGBM, trained on all the markets together. The half-strength version takes only half of the price move that the model expects.
+## Why food prices?
 
-Each forecast also comes with a price range that should hold the real price 80% of the time. For the simple guess, the ranges held 82% of the time at 1 month, 77% at 3 months and only 57% at 6 months. Prices shot up in 2023 and 2024 and then fell in 2025, and the ranges had learned from the rise. I tried giving them more years of past mistakes to learn from, which did not fix it. The API returns this tested share with every forecast, so nobody has to take "80%" on trust.
+![Millet prices in Kano and Ibadan from 2018 to 2026](docs/images/millet-prices.png)
 
-One model did pass. At 3 months ahead, the chance of a sharp rise (more than 20%) was 3.4% more accurate than each food's usual rate, just over the 3% it needed. It failed at 1 and 6 months, so it is hidden there.
+At Bodija market in Ibadan, millet went from about ₦320 per kg in early 2023 to over ₦1,000 in 2024. It has since come down to about ₦606. Swings like that make it hard to plan a household budget, a food business or a relief programme. I wanted to find out how much of it can be seen coming.
 
-## The rule for going live
+## How it works, step by step
 
-A new model replaces the live method only if both of these are true:
+Think of it as a careful record keeper who does the same job every month:
 
-- its average error is at least 3% lower
-- it does better in at least 3 of the 4 six-month periods
+1. **Collect.** It downloads the latest prices from FEWS NET, an organisation that watches for food shortages around the world.
+2. **Check.** It looks for missing or strange prices. If something looks badly wrong, it stops and asks for help.
+3. **Estimate.** Three methods each predict the coming prices.
+4. **Compare.** It tests all three on past months, hiding the real price from them until they have answered.
+5. **Choose.** A new method is used only if it is clearly better than the one in use now.
+6. **Save and mark.** It stores each estimate before the real price is known. When that price arrives, the estimate is marked like an exam script.
 
-If a live model later becomes worse than the simple guess, it is taken off. The rule was written down before the final tests, and the list of methods is fixed, so no model can win by being one of a hundred tries.
+A person reads a short report and approves the update each month.
 
-## How it works
+## What I found
 
-```mermaid
-flowchart LR
-    A[Fetch prices] --> B[Check them] --> C[Monthly table]
-    C --> D[Test each method]
-    D --> E{Good enough<br/>to go live?}
-    E --> F[Save forecasts] --> G[API]
-    E --> H[Report]
-    C --> I[Mark old forecasts] --> H
-```
+**The simplest method won.** It says "the price will stay as it is today". I also trained a computer model to spot patterns in past prices, and it could not clearly beat that.
+
+This is how far off each method was on average, over the last 24 months:
+
+| Looking ahead | "Price stays the same" | Computer model | Half-and-half mix |
+|---|---|---|---|
+| 1 month | 11.1% | 11.1% | 11.0% |
+| 3 months | 22.7% | 23.7% | 22.5% |
+| 6 months | 33.4% | 37.2% | 34.2% |
+
+So for a food that costs ₦1,000, a 3-month estimate is usually wrong by about ₦230.
+
+The mix was a tiny bit better at 1 and 3 months, but too little to trust. I had set the rule before the final tests: a new method must cut the error by at least 3%, and win in at least 3 of 4 six-month periods. None did, so the system uses the simple method. I could have shown off the complicated model anyway, but it would have given people worse answers.
+
+The model was useful for one thing: the chance of a sharp price rise 3 months ahead. It passed that test, only just, so the system shows that number.
+
+![Three-month estimates for Kano millet compared with the real prices](docs/images/forecast-against-real.png)
+
+*Blue is the estimate made three months earlier, the shaded area is the likely range, and orange is the real price. In the middle of 2025 prices fell faster than the range allowed for.*
+
+## What it cannot do
+
+- **Please don't make money decisions with it.** It is a demonstration, and it does not replace advice for farmers, traders or aid agencies.
+- **The 6-month ranges are too narrow.** They should contain the real price 8 times out of 10, but managed fewer than 6. The system shows this next to every estimate.
+- **It covers nine markets in seven states:** Adamawa, Borno, Kano, Katsina, Oyo, Yobe and Zamfara. Lagos, Kaduna and Abia are missing because their prices stop in January 2025.
+- **Two months have no prices at all,** February and March 2025. I left them blank and did not guess.
+- **The real exam has just begun.** The scores above come from past months that I could see while building. The first estimates saved ahead of time were made from November 2026 prices, and none can be marked yet.
+
+## Words you may meet
+
+| Word | What it means here |
+|---|---|
+| Forecast | An estimate of a future price |
+| Model | A computer program that learns patterns from past prices |
+| Error | How far an estimate was from the real price |
+| Pipeline | The steps above, run in order by the computer |
+| MLOps | The work of keeping a model tested, recorded and up to date after it is built |
+
+---
+
+## For developers
+
+The tools behind each job:
 
 | Job | Tool |
 |---|---|
+| The model (one for all 226 price series; the mix takes half its predicted change) | LightGBM |
 | Re-run only what changed, and record which data made which result | DVC |
 | Keep a record of every experiment | MLflow |
-| Tests on every pull request, plus a run on the 10th of each month | GitHub Actions |
+| Tests on every pull request, and a run on the 10th of each month that opens a pull request | GitHub Actions |
 | Answer requests | FastAPI in a Docker container |
-
-The monthly run opens a pull request with a [plain-English report](reports/latest.txt). A person reads it and merges it. If FEWS NET is down or the data looks broken, the run stops, opens an issue and leaves the live forecasts alone.
-
-Forecasts are saved before the real prices exist and are never changed afterwards. When the real prices arrive, each one is marked against them, next to the simple guess.
-
-## Run it
 
 You need [uv](https://docs.astral.sh/uv/). No API key is required.
 
@@ -65,7 +98,7 @@ uv run dvc repro          # the whole pipeline, about 8 minutes
 uv run uvicorn --factory foodprices.api:from_environment
 ```
 
-Then ask for a forecast:
+Then ask for the example above:
 
 ```bash
 curl "http://localhost:8000/forecast?market=Kano,%20Dawanau&product=Millet%20(Pearl)&price_type=Retail&months=3"
@@ -73,26 +106,17 @@ curl "http://localhost:8000/forecast?market=Kano,%20Dawanau&product=Millet%20(Pe
 
 `/markets` lists what you can ask for, `/track-record` shows how past forecasts did, and `/docs` lets you try everything in a browser.
 
-The [notebook](notebooks/01_the_whole_story.ipynb) tells the same story with charts.
-
-## What to know before trusting it
-
-- **These are practice scores.** I looked at the same 24 months while building the project. The fair exam is the live record, which starts with the forecasts saved from November 2026 prices and has nothing marked yet.
-- **Two months are missing.** FEWS NET has no prices for February and March 2025. Gaps are left as gaps, so the first six-month period rests on fewer months than the others.
-- **Not every state is covered.** Lagos, Kaduna and Abia are left out because their prices stop in January 2025.
-- **Errors move together.** When prices jump, they jump in most markets at once, so 226 price series are far fewer than 226 separate tests.
-- **It is a demonstration.** Please don't use it to advise farmers, traders or aid agencies.
-
-## Where things are
+The likely ranges aim to hold 80% of real prices. For the live method they held 82% at 1 month, 77% at 3 and 57% at 6. The sharp-rise chance beat each food's usual rate by 3.4% at 3 months (Brier score, 3% needed) and failed at 1 and 6 months, where it is hidden. Prices in different markets tend to jump together, so 226 series are far fewer than 226 separate tests.
 
 | Path | What it holds |
 |---|---|
+| [`notebooks/`](notebooks/01_the_whole_story.ipynb) | The whole story with charts, already run |
 | `src/foodprices/` | One small file per step |
 | `tests/` | Tests, including one that proves the model never sees future prices |
-| `live/` | What is live, the saved forecasts and their marks |
-| `reports/` | The latest report and test scores |
+| `live/` | What is in use now, the saved forecasts and their marks |
+| [`reports/`](reports/latest.txt) | The latest monthly report and test scores |
 | `docs/` | The design and build plan, written before the code |
 
 ## Credit
 
-Prices come from [FEWS NET](https://fews.net), the Famine Early Warning Systems Network. The code is under the [MIT licence](LICENSE), which does not cover the price data.
+Built by Abdulazeez Sodiq Adedamola (DeeNexus). Prices come from [FEWS NET](https://fews.net), the Famine Early Warning Systems Network. The code is under the [MIT licence](LICENSE), which does not cover the price data.
