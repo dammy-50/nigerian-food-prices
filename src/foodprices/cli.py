@@ -19,7 +19,7 @@ from .prepare import monthly_table
 from .promote import decide, read_champion, write_champion
 from .ranges import add_ranges, coverage
 from .report import write_report
-from .rise import rise_backtest, rise_passes
+from .rise import rise_backtest, rise_summary
 from .track import drift, make_forecasts, mark, save_forecasts
 
 # Relative on purpose: every step runs from the project folder.
@@ -97,9 +97,9 @@ def step_evaluate(args, today: date) -> None:
     ranged = add_ranges(bt)
     scores = score(bt)
     scores["coverage"] = {m: coverage(part) for m, part in ranged.groupby("method")}
-    rise = rise_passes(rise_backtest(table, h))
+    rise = rise_summary(rise_backtest(table, h))
     save(bt, BACKTEST.format(h))
-    out = {"rise_passes": rise, "methods": scores.round(6).to_dict("index")}
+    out = {"rise": rise, "methods": scores.round(6).to_dict("index")}
     write(SCORES.format(h), json.dumps(out, indent=2) + "\n")
     log_to_mlflow(h, scores)
 
@@ -125,7 +125,7 @@ def step_promote(args, today: date) -> None:
     for h in HORIZONS:
         found = read_scores(h)
         decisions[h] = decide(pd.DataFrame(found["methods"]).T, live[h]["method"])
-        rise[h] = found["rise_passes"]
+        rise[h] = found["rise"]["passes"]
     write_champion(CHAMPION, decisions, rise)
 
 

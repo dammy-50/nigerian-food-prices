@@ -3,13 +3,9 @@
 import pandas as pd
 
 from .config import HORIZONS
+from .promote import NAMES
 from .track import DriftResult
 
-NAMES = {
-    "same_price": "Simple guess (price stays the same)",
-    "lgbm": "Model",
-    "lgbm_half": "Model, half strength",
-}
 LOW_COVERAGE = 0.75
 
 
@@ -33,7 +29,7 @@ def write_report(
         live = champion[h]
         lines.append(f"{ahead(h)}: {NAMES[live['method']]}")
         if live["method"] == "same_price":
-            lines.append("  The simple guess stays live.")
+            lines.append("  The simple guess stays live: the price is forecast to stay the same.")
         lines.append(f"  Why: {live['reason']}")
         shown = "shown" if live["rise_on"] else "hidden, because it did not pass its test"
         lines += [f"  Chance of a sharp rise: {shown}.", ""]
@@ -44,7 +40,7 @@ def write_report(
         lines += ["", ahead(h)]
         for name, s in scores[h].sort_values("mape").iterrows():
             lines.append(
-                f"  {NAMES[name]:<37}{s['mape']:6.1%} error  {s['coverage']:4.0%} in range"
+                f"  {NAMES[name]:<22}{s['mape']:6.1%} error  {s['coverage']:4.0%} in range"
             )
         held = scores[h].loc[champion[h]["method"], "coverage"]
         if held < LOW_COVERAGE:

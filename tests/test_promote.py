@@ -20,6 +20,7 @@ def test_2_percent_better_is_not_enough():
     s = scores(same_price=(0.2230, 0.2, 0.2, 0.2, 0.2), lgbm=(0.2185, 0.1, 0.1, 0.1, 0.1))
     d = decide(s, "same_price")
     assert d.method == "same_price" and "2.0%" in d.reason
+    assert "lgbm" not in d.reason and "same_price" not in d.reason  # plain words only
 
 
 def test_better_on_average_but_only_2_blocks_loses():

@@ -58,6 +58,9 @@ def test_whole_pipeline_runs_on_the_sample(project, small_models):
 
     champion = json.loads((project / "live/champion.json").read_text())
     assert set(champion) == {"1", "3", "6"}
+    rise = json.loads((project / "reports/scores_h3.json").read_text())["rise"]
+    assert rise["passes"] == champion["3"]["rise_on"]
+    assert 0 <= rise["model_error"] <= 1 and 0 <= rise["usual_error"] <= 1
     forecasts = pd.read_csv(project / "live/forecasts/2026-11.csv")
     assert set(forecasts["horizon"]) == {1, 3, 6} and forecasts["predicted"].gt(0).all()
     assert "2026-11" in (project / "reports/latest.txt").read_text(encoding="utf-8")

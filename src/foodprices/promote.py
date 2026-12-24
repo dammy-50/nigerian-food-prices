@@ -12,6 +12,11 @@ from .models import METHODS
 MIN_GAIN = 0.03
 MIN_BLOCKS = 3
 BLOCKS = [f"block_{i}" for i in range(4)]
+NAMES = {
+    "same_price": "Simple guess",
+    "lgbm": "Model",
+    "lgbm_half": "Model, half strength",
+}
 
 
 @dataclass(frozen=True)
@@ -25,7 +30,7 @@ def decide(scores: pd.DataFrame, champion: str) -> Decision:
     errors = scores["mape"]
     note = ""
     if champion != "same_price" and errors[champion] > errors["same_price"]:
-        note = f"{champion} is now worse than the simple guess, so it was taken off. "
+        note = f"{NAMES[champion]} is now worse than the simple guess, so it was taken off. "
         champion = "same_price"
 
     passed, failed = [], []
@@ -34,16 +39,16 @@ def decide(scores: pd.DataFrame, champion: str) -> Decision:
             continue
         gain = 1 - errors[name] / errors[champion]
         blocks = int((scores.loc[name, BLOCKS] < scores.loc[champion, BLOCKS]).sum())
-        facts = f"{name}: error {abs(gain):.1%} {'lower' if gain >= 0 else 'higher'}, "
+        facts = f"{NAMES[name]}: error {abs(gain):.1%} {'lower' if gain >= 0 else 'higher'}, "
         facts += f"better in {blocks} of 4 periods"
         ok = errors[name] <= (1 - MIN_GAIN) * errors[champion] and blocks >= MIN_BLOCKS
         (passed if ok else failed).append((name, facts))
 
     if passed:
         name, facts = passed[0]
-        return Decision(name, f"{note}Beat {champion}. {facts}.")
+        return Decision(name, f"{note}Beat the live method ({NAMES[champion]}). {facts}.")
     detail = "; ".join(facts for _, facts in failed)
-    return Decision(champion, f"{note}Nothing beat {champion}. {detail}.")
+    return Decision(champion, f"{note}Nothing beat the live method. {detail}.")
 
 
 def read_champion(path: str | Path) -> dict[int, dict]:

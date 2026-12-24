@@ -54,6 +54,15 @@ def brier(bt: pd.DataFrame, column: str) -> pd.Series:
     return (bt[column] - bt["rose"].astype(float)) ** 2
 
 
+def rise_summary(bt: pd.DataFrame) -> dict:
+    """The numbers behind the verdict, for the record."""
+    return {
+        "passes": rise_passes(bt),
+        "model_error": round(float(brier(bt, "chance").mean()), 6),
+        "usual_error": round(float(brier(bt, "usual_chance").mean()), 6),
+    }
+
+
 def rise_passes(bt: pd.DataFrame) -> bool:
     """At least 3% better than the food's usual chance, and better in 3 of 4 blocks."""
     model, usual = brier(bt, "chance"), brier(bt, "usual_chance")
