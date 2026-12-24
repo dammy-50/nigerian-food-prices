@@ -4,6 +4,8 @@
 
 Every month it collects food prices from nine Nigerian markets, works out what each food may cost 1, 3 and 6 months later, and then checks how close its earlier answers were.
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dammy-50/nigerian-food-prices/blob/main/notebooks/01_the_whole_story.ipynb) See the charts and run it yourself in your browser. Nothing to install.
+
 ## An example
 
 In November 2026, millet sold for about **₦454 per kg** at Dawanau market in Kano. Ask the system about February 2027 and it answers:
@@ -94,7 +96,7 @@ You need [uv](https://docs.astral.sh/uv/). No API key is required.
 ```bash
 uv sync --all-extras
 uv run pytest -n auto     # about a minute, no internet needed
-uv run dvc repro          # the whole pipeline, about 8 minutes
+uv run dvc repro          # the whole pipeline, about 2 to 8 minutes
 uv run uvicorn --factory foodprices.api:from_environment
 ```
 
@@ -108,7 +110,7 @@ curl "http://localhost:8000/forecast?market=Kano,%20Dawanau&product=Millet%20(Pe
 
 `/markets` lists what you can ask for, `/track-record` shows how past forecasts did, and `/docs` lets you try everything in a browser.
 
-The likely ranges aim to hold 80% of real prices. For the live method they held 82% at 1 month, 77% at 3 and 57% at 6. The sharp-rise chance beat each food's usual rate by 3.4% at 3 months (Brier score, 3% needed) and failed at 1 and 6 months, where it is hidden. Prices in different markets tend to jump together, so 226 series are far fewer than 226 separate tests.
+The likely ranges aim to hold 80% of real prices. For the live method they held 82% at 1 month, 77% at 3 and 57% at 6. The sharp-rise chance beat each food's usual rate by 3.4% at 3 months (Brier score, 3% needed) and failed at 1 and 6 months, where it is hidden. The model's scores change very slightly from one computer to another (on Google Colab its 3-month error was 4.4% worse than the simple guess, against 4.2% here). The decision was the same on all three I tried. Prices in different markets tend to jump together, so 226 series are far fewer than 226 separate tests.
 
 | Path | What it holds |
 |---|---|
