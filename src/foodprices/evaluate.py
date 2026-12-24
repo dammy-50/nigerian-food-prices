@@ -20,15 +20,17 @@ def rows_to_forecast(table: pd.DataFrame, f: pd.DataFrame, made: pd.Period) -> p
     return f[(f["month"] == made) & f["series"].isin(names) & f["price"].notna()]
 
 
-def rolling_origin(table: pd.DataFrame, h: int, months: int = 24, refit_every: int = 3):
-    """Yield (training rows, their age in months, rows to forecast, months until scoring starts).
+def rolling_origin(
+    table: pd.DataFrame, h: int, months: int = 24, refit_every: int = 3, warm_up: int = WARM_UP
+):
+    """Yield (training rows, their age in months, rows to forecast) for each refit.
 
     Every training row's target month had already happened when the first forecast in its
     group was made.
     """
     f = features(table, h)
     known = f[f["target"].notna()]
-    start = len(table.columns) - months - WARM_UP
+    start = len(table.columns) - months - warm_up
     targets = table.columns[max(start, 0) :]
     for i in range(0, len(targets), refit_every):
         made = [t - h for t in targets[i : i + refit_every]]
