@@ -1,0 +1,152 @@
+NIGERIAN FOOD PRICE FORECASTING: 9 MARKETS IN 7 STATES
+Design for approval, 24 December 2026
+
+
+1. WHAT THIS IS FOR
+
+A project about running a machine learning system, not only training a model once.
+
+It answers one practical question: "What is this food likely to cost in this market in
+1, 3 or 6 months, and how sure are we?"
+
+It is a success when:
+  - anyone can rebuild every number from the public repo
+  - new prices are picked up each month without you doing the work by hand
+  - a worse model cannot go live by accident
+  - the results are honest, including where the model does not help
+
+
+2. THE DATA
+
+Source: FEWS NET market prices for Nigeria (free, credit required, CC BY).
+Covers January 2008 to November 2026.
+
+States and markets:
+  Kano      Dawanau              Oyo      Bodija, Ibadan
+  Katsina   Dandume              Zamfara  Kaura Namoda
+  Borno     Maiduguri, Biu       Adamawa  Mubi
+  Yobe      Damaturu, Potiskum
+
+After removing livestock and fuel there are 226 price series. A series is one food,
+in one market, of one type (retail or wholesale). Petrol and diesel prices are kept as
+clues for the model, not as things to forecast.
+
+A series is used when it has prices for at least 30 of the last 36 months and at least
+one of the last 2 months. Missing months are left missing and never filled with
+invented prices.
+
+Lagos, Kaduna and Abia are left out because their prices stop in January 2025.
+
+
+3. WHAT THE EARLY TEST SHOWED
+
+I trained a first model (LightGBM) and tested it on the last 24 months, using only what
+would have been known at the time. The simple guess is "the price stays the same".
+
+  Months ahead   Simple guess   Model    Average error
+  1              11.1%          11.0%    about the same
+  3              22.3%          22.7%    model slightly worse
+  6              34.0%          32.4%    model slightly better
+
+The model's "80% likely" price ranges were also too narrow. They held the real price
+71%, 62% and 57% of the time, not 80%.
+
+What this means:
+  - We must not promise that AI predicts food prices far better than a simple guess.
+  - The useful work is honest price ranges, and a system that only lets a model go live
+    when it has proved itself.
+  - Many projects hide this result.
+
+
+4. WHAT IT WILL PRODUCE
+
+For each food, market and time ahead (1, 3 and 6 months):
+  - a most likely price
+  - a price range meant to hold the real price 80% of the time, corrected using past
+    mistakes so that it really does
+  - the chance of a sharp rise (more than 20%), shown only if it passes its own test
+  - which method made the forecast: the model or the simple guess
+
+
+5. HOW IT WORKS
+
+Each step is a small, separate part that can be tested alone.
+
+  fetch      download new prices from FEWS NET
+  check      stop if columns, units or dates look wrong, or prices jump strangely
+  prepare    build the monthly table and the clues the model uses
+  train      train the candidate models
+  evaluate   compare each one with the simple guess
+  promote    decide what is allowed to go live
+  serve      answer requests through an API
+
+Tools:
+  DVC              records which data made which result, and re-runs only what changed
+  MLflow           keeps a record of every experiment
+  LightGBM         the model, one shared by all markets
+  FastAPI, Docker  the API and its container
+  GitHub Actions   tests on every pull request, plus a monthly run
+  Colab            a notebook that shows the whole story and runs for free
+
+
+6. THE RULE FOR GOING LIVE
+
+The simple guess is the starting champion. For each time ahead, a new model replaces the
+current champion only if both are true:
+  - its average error is at least 3% lower than the champion's (for example 22.3% must
+    fall to 21.6% or less)
+  - it is better in at least 3 of the 4 six-month blocks tested
+
+If nothing passes, the simple guess stays live with corrected price ranges. The project
+still works and still tells the truth.
+
+A fair-test warning: I have already looked at the last 24 months in the early test. So
+the README will treat those scores as development scores. The real exam is the future:
+each month's forecasts are saved before the real prices arrive, then marked.
+
+
+7. THE MONTHLY RUN
+
+Once a month GitHub Actions will:
+  1. fetch and check the new prices
+  2. mark last month's saved forecasts against the real prices
+  3. check whether recent prices have moved far from what the model learned on
+  4. retrain, compare and write a short report
+  5. open a pull request with the report
+
+You read the report and merge it. Nothing goes live without you.
+
+
+8. THE API
+
+  GET /health                      is it running, and how recent is the data
+  GET /markets                     the markets and foods available
+  GET /forecast                    needs market, food, price type and months ahead
+  GET /track-record                how past forecasts did against real prices
+
+If a food or market is unknown, it says so and lists the valid choices. If the data is
+more than 75 days old, every forecast carries a warning.
+
+
+9. WHAT CAN GO WRONG
+
+  FEWS NET is down or changes format  the run stops, keeps the last good data, and
+                                      reports it
+  A market stops reporting            it drops out and the report says so
+  A price is typed wrong              flagged in the report, not silently deleted
+  A bad model scores well by luck     the 3-of-4 rule, then monthly marking
+
+
+10. TESTING
+
+  - Each part has tests that run without the internet, on a small sample of data.
+  - A special test proves the model never sees future prices.
+  - Docker is not installed on this PC, so GitHub builds and tests the container.
+
+
+11. LEFT OUT ON PURPOSE
+
+  - No website or phone app. The API and notebook are enough for this project.
+  - No deep learning. 226 short series do not justify it.
+  - No paid cloud services.
+  - No advice to farmers, traders or aid agencies. This is a demonstration.
