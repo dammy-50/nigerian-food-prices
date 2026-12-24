@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import prices
 
 from foodprices import evaluate
 from foodprices.evaluate import backtest, score
@@ -50,3 +51,9 @@ def test_mape_on_known_numbers_and_warm_up_is_not_scored():
     s = score(bt).loc["m"]
     assert s["mape"] == pytest.approx(0.15) and s["median_ape"] == pytest.approx(0.15)
     assert s["block_0"] == pytest.approx(0.10) and s["block_1"] == pytest.approx(0.20)
+
+
+def test_foods_with_too_few_prices_are_not_tested(sample):
+    new = prices([100.0] * 20, start="2025-04", product="New food")
+    bt = backtest(monthly_table(pd.concat([sample, new])), 1, methods=("same_price",))
+    assert len(bt) and "New food" not in set(bt["product"])

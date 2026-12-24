@@ -61,3 +61,22 @@ def test_a_web_page_instead_of_prices_is_a_fetch_error():
     page = client(lambda r: httpx.Response(200, text="<html>Maintenance</html>"))
     with pytest.raises(FetchError):
         fetch_prices(date(2024, 1, 1), date(2024, 1, 31), page, sleep=lambda s: None)
+
+
+def test_an_empty_reply_for_past_years_is_a_fetch_error():
+    def handler(request):
+        end = request.url.params["end_date"]
+        body = frame(end, None if end == "2009-12-31" else 5)
+        return httpx.Response(200, text=body.to_csv(index=False))
+
+    with pytest.raises(FetchError, match="2008"):
+        fetch_prices(date(2008, 1, 1), date(2011, 12, 31), client(handler), sleep=lambda s: None)
+
+
+def test_the_newest_years_may_have_no_prices_yet():
+    def handler(request):
+        end = request.url.params["end_date"]
+        body = frame(end, 5 if end == "2009-12-31" else None)
+        return httpx.Response(200, text=body.to_csv(index=False))
+
+    assert len(fetch_prices(date(2008, 1, 1), date(2010, 1, 31), client(handler))) == 1

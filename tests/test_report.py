@@ -56,3 +56,8 @@ def test_report_marks_live_forecasts():
     )
     text = report(track=track)
     assert "15.0%" in text and "20.0%" in text and "50%" in text
+
+
+def test_report_says_when_price_moves_cannot_be_measured():
+    text = report(drift=DriftResult(float("nan"), False))
+    assert "nan" not in text and "look normal" not in text and "Too few prices" in text

@@ -87,7 +87,8 @@ def create_app(live_dir: Path | str, today: Callable[[], date] = date.today) -> 
         rows = pick(rows, "price_type", price_type)
         rows = rows[rows["horizon"] == int(months)][SHOWN].astype(object)
         if rows.empty:
-            raise HTTPException(404, {"error": f"no forecast {months} months ahead for this food"})
+            why = "the newest price for this food came in late"
+            raise HTTPException(404, {"error": f"no {months}-month forecast: {why}"})
         if not champion[months]["rise_on"]:
             rows["rise_chance"] = None
         age = days_old()

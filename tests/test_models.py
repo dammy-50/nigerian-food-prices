@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from foodprices.models import METHODS, fit, fit_all
+from foodprices.models import METHODS, fit, fit_all, row_weights
 
 
 @pytest.fixture
@@ -42,3 +42,7 @@ def test_fit_all_matches_fitting_one_at_a_time(data):
 def test_unknown_method_raises_value_error(data):
     with pytest.raises(ValueError, match="magic"):
         fit("magic", *data)
+
+
+def test_old_rows_count_less():
+    assert row_weights([0, 48, 96]).tolist() == [1, 0.5, 0.25]

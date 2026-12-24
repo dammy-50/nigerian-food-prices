@@ -43,3 +43,12 @@ def test_a_failure_opens_an_issue(monthly):
     steps = [s for job in monthly["jobs"].values() for s in job["steps"]]
     issue = [s for s in steps if "gh issue create" in s.get("run", "")]
     assert len(issue) == 1 and issue[0]["if"] == "failure()"
+
+
+def test_the_tests_run_before_new_prices_are_fetched(commands):
+    # GitHub does not start CI for a pull request that a workflow opened.
+    assert commands.index("pytest") < commands.index("new-month")
+
+
+def test_running_a_failed_job_again_uses_a_new_branch(commands):
+    assert "github.run_attempt" in commands

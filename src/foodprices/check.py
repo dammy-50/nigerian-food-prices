@@ -5,9 +5,10 @@ from datetime import date
 
 import pandas as pd
 
-from .config import COLUMNS, FUELS, LIVESTOCK, SERIES, STALE_DAYS, STATES
+from .config import COLUMNS, FUELS, KNOWN_GAPS, LIVESTOCK, SERIES, STALE_DAYS, STATES
 
 BIG_JUMP = 3  # times higher, or lower, than the month before
+THIN = 0.5  # a month with under half its usual number of prices is not complete
 
 
 @dataclass
@@ -24,7 +25,8 @@ class CheckResult:
         return not self.errors
 
 
-def check(df: pd.DataFrame, today: date) -> CheckResult:
+def check(df: pd.DataFrame, through: date) -> CheckResult:
+    """`through` is the last day asked for, so old data can still be checked years later."""
     missing = [c for c in COLUMNS if c not in df]
     if missing:
         return CheckResult([f"missing columns: {', '.join(missing)}"])
@@ -47,13 +49,27 @@ def check(df: pd.DataFrame, today: date) -> CheckResult:
         return CheckResult(errors)
 
     newest = dates.max().date()
-    if newest > today:
-        errors.append(f"prices are dated in the future ({newest})")
-    if (today - newest).days > STALE_DAYS:
-        errors.append(f"the newest price is from {newest}, over {STALE_DAYS} days ago")
+    if newest > through:
+        errors.append(f"prices are dated after {through} ({newest})")
+    if (through - newest).days > STALE_DAYS:
+        errors.append(f"the newest price is from {newest}, over {STALE_DAYS} days before {through}")
 
     df = df.assign(value=values, month=dates.dt.to_period("M"))
+    if holes := _incomplete_months(df):
+        errors.append(f"prices are missing for {', '.join(holes)}")
     return CheckResult(errors, _odd_prices(df), _silent_markets(df), newest)
+
+
+def _incomplete_months(df: pd.DataFrame) -> list[str]:
+    """Months with no prices, or far fewer than in the year before. A sign of a bad download.
+
+    The newest month is left out, because some markets report late.
+    """
+    counts = df.groupby("month").size()
+    counts = counts.reindex(pd.period_range(counts.index[0], counts.index[-1]), fill_value=0)
+    usual = counts.where(counts > 0).shift(1).rolling(12, min_periods=6).median()
+    holes = counts.index[(counts == 0) | (counts < THIN * usual)]
+    return [str(m) for m in holes if str(m) not in KNOWN_GAPS and m != counts.index[-1]]
 
 
 def _odd_prices(df: pd.DataFrame) -> pd.DataFrame:

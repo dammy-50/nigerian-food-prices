@@ -71,4 +71,5 @@ def write_champion(path: str | Path, decisions: dict[int, Decision], rise: dict[
         for h, d in decisions.items()
     }
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(out, indent=2) + "\n"
+    Path(path).write_text(text, encoding="utf-8", newline="\n")

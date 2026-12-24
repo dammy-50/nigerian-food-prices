@@ -22,7 +22,7 @@ def make_forecasts(
     """Forecast every current series with the live method for each horizon.
 
     A series with no price in the latest month is forecast from the month before, and
-    `made_from_month` says so.
+    `made_from_month` says so. If its target month is already over, it is left out.
     """
     index = eligible(table, table.columns[-1])
     names = index.to_frame(index=False).set_index(series_name(index))
@@ -33,6 +33,7 @@ def make_forecasts(
         age = months_since(table.columns[-1], train["month"])
         now = f[f["series"].isin(names.index) & f["price"].notna()]
         now = now.sort_values("month").groupby("series").tail(1).sort_values("series")
+        now = now[now["month"] + h > table.columns[-1]]
 
         model = fit(live["method"], train[CLUES], train["target"].to_numpy(), age)
         predicted = now["price"] * np.exp(model.predict(now[CLUES]))
@@ -67,12 +68,13 @@ def save_forecasts(df: pd.DataFrame, folder: str | Path, month: pd.Period) -> Pa
 
 
 def mark(folder: str | Path, table: pd.DataFrame) -> pd.DataFrame:
-    """Compare every saved forecast whose real price is now known."""
+    """Compare every saved forecast whose real price is now known. The first one made counts."""
     files = sorted(Path(folder).glob("*.csv"))
     extra = ["actual", "error", "same_price_error", "inside_range"]
     if not files:
         return pd.DataFrame(columns=[*SERIES, *extra])
     saved = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
+    saved = saved.drop_duplicates([*SERIES, "horizon", "target_month"], keep="first")
     real = food_rows(table).stack().rename("actual").reset_index()
     real["target_month"] = real.pop("month").astype(str)
     out = saved.merge(real, on=[*SERIES, "target_month"], how="inner")

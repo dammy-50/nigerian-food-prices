@@ -13,3 +13,6 @@ SERIES = ["admin_1", "market", "product", "price_type", "unit", "product_source"
 COLUMNS = [*SERIES, "period_date", "value"]
 
 STALE_DAYS = 75
+
+# Months when FEWS NET itself has no prices for these states, or hardly any.
+KNOWN_GAPS = ("2014-05", "2014-06", "2025-02", "2025-03")

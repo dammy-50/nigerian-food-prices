@@ -75,7 +75,7 @@ def step_fetch(args, today: date) -> None:
 
 
 def step_check(args, today: date) -> None:
-    result = check(pd.read_csv(RAW), today)
+    result = check(pd.read_csv(RAW), pd.Period(args.through, "M").end_time.date())
     if not result.ok:
         stop("; ".join(result.errors))
     found = {"newest": str(result.newest), "silent_markets": result.silent_markets}
@@ -121,6 +121,10 @@ def log_to_mlflow(h: int, scores: pd.DataFrame) -> None:
 
 
 def step_promote(args, today: date) -> None:
+    month = read_table().columns[-1]
+    if CHAMPION.exists() and (FORECASTS / f"{month}.csv").exists():
+        print(f"The forecasts for {month} are already saved, so what is live stays the same.")
+        return
     live, decisions, rise = read_champion(CHAMPION), {}, {}
     for h in HORIZONS:
         found = read_scores(h)
@@ -171,8 +175,8 @@ def main(argv: list[str] | None = None, today: date | None = None) -> None:
     }.items():
         step = steps.add_parser(name)
         step.set_defaults(run=run)
-        if name == "fetch":
-            step.add_argument("through", help="last month to download, such as 2026-11")
+        if name in ("fetch", "check"):
+            step.add_argument("through", help="last month to use, such as 2026-11")
         if name == "evaluate":
             step.add_argument("horizon", type=int, choices=HORIZONS)
     args = parser.parse_args(argv)

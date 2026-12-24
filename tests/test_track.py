@@ -45,12 +45,15 @@ def test_silent_market_uses_last_price_and_says_which_month(table, backtests):
     late = table.copy()
     kano = late.index.get_level_values("admin_1") == "Kano"
     late.iloc[kano, -1] = np.nan
-    f = make_forecasts(late, SAME, backtests).query("horizon == 1").set_index("admin_1")
+    everything = make_forecasts(late, SAME, backtests)
+    f = everything.query("horizon == 3").set_index("admin_1")
     last = table.columns[-1]
     assert set(f.loc["Kano", "made_from_month"]) == {str(last - 1)}
-    assert set(f.loc["Kano", "target_month"]) == {str(last)}
+    assert set(f.loc["Kano", "target_month"]) == {str(last + 2)}
     assert set(f.loc["Oyo", "made_from_month"]) == {str(last)}
     assert f["price_now"].notna().all()
+    # One month after its last price is a month that is already over, so it is not a forecast.
+    assert set(everything.query("horizon == 1")["admin_1"]) == {"Oyo"}
 
 
 def test_second_run_in_a_month_does_not_overwrite(table, backtests, tmp_path):
@@ -99,3 +102,17 @@ def test_drift_flags_a_doubling_and_not_a_quiet_period():
     loud.iloc[:, -1] *= 2
     assert not drift(quiet).moved
     assert drift(loud).moved and drift(loud).score > drift(quiet).score
+
+
+def test_mark_counts_a_forecast_once_and_keeps_the_first(tmp_path):
+    table = saved(tmp_path)
+    again = pd.read_csv(tmp_path / "2020-02.csv").assign(predicted=999.0)
+    again.to_csv(tmp_path / "2020-03.csv", index=False)
+    assert mark(tmp_path, table)["predicted"].tolist() == [121.0]
+
+
+def test_mark_never_mixes_units(tmp_path):
+    saved(tmp_path)  # a forecast per 100_kg
+    both = pd.concat([prices([100, 100, 110, 150]), prices([1, 1, 2, 2], unit="kg")])
+    m = mark(tmp_path, monthly_table(both))
+    assert m["actual"].tolist() == [110]

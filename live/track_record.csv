@@ -1,1 +1,1 @@
-admin_1,market,product,price_type,unit,product_source,actual,error,same_price_error,inside_range
+admin_1,market,product,price_type,unit,product_source,made_from_month,horizon,target_month,price_now,predicted,low,high,range_held,rise_chance,method,actual,error,same_price_error,inside_range

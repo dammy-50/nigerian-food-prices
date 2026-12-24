@@ -31,7 +31,8 @@ jobs:
           docker run -d --name api -p 7860:7860 foodprices
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:7860/health; then
-              curl -fsS http://localhost:7860/markets > /dev/null
+              curl -fsS -G http://localhost:7860/forecast -d months=3 -d price_type=Retail \
+                --data-urlencode "market=Kano, Dawanau" --data-urlencode "product=Millet (Pearl)"
               exit 0
             fi
             sleep 2

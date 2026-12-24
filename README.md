@@ -27,7 +27,7 @@ At Bodija market in Ibadan, millet went from about ₦320 per kg in early 2023 t
 Think of it as a careful record keeper who does the same job every month:
 
 1. **Collect.** It downloads the latest prices from FEWS NET, an organisation that watches for food shortages around the world.
-2. **Check.** It looks for missing or strange prices. If something looks badly wrong, it stops and asks for help.
+2. **Check.** It looks for missing or strange prices. If prices are broken or whole months are missing, it stops and asks for help.
 3. **Estimate.** Three methods each predict the coming prices.
 4. **Compare.** It tests all three on past months, hiding the real price from them until they have answered.
 5. **Choose.** A new method is used only if it is clearly better than the one in use now.
@@ -47,7 +47,7 @@ This is how far off each method was on average, over the last 24 months:
 | 3 months | 22.7% | 23.7% | 22.5% |
 | 6 months | 33.4% | 37.2% | 34.2% |
 
-So for a food that costs ₦1,000, a 3-month estimate is usually wrong by about ₦230.
+So for a food that costs ₦1,000, a 3-month estimate is off by about ₦230 on average. Half of them are closer than ₦140; a few very bad misses pull the average up.
 
 The mix was a tiny bit better at 1 and 3 months, but too little to trust. I had set the rule before the final tests: a new method must cut the error by at least 3%, and win in at least 3 of 4 six-month periods. None did, so the system uses the simple method. I could have shown off the complicated model anyway, but it would have given people worse answers.
 
@@ -62,7 +62,7 @@ The model was useful for one thing: the chance of a sharp price rise 3 months ah
 - **Please don't make money decisions with it.** It is a demonstration, and it does not replace advice for farmers, traders or aid agencies.
 - **The 6-month ranges are too narrow.** They should contain the real price 8 times out of 10, but managed fewer than 6. The system shows this next to every estimate.
 - **It covers nine markets in seven states:** Adamawa, Borno, Kano, Katsina, Oyo, Yobe and Zamfara. Lagos, Kaduna and Abia are missing because their prices stop in January 2025.
-- **Two months have no prices at all,** February and March 2025. I left them blank and did not guess.
+- **Two months have no prices at all,** February and March 2025. I left them blank and did not guess, so the "last 24 months" above has 20 or 21 months that could be scored.
 - **The real exam has just begun.** The scores above come from past months that I could see while building. The first estimates saved ahead of time were made from November 2026 prices, and none can be marked yet.
 
 ## Words you may meet
@@ -85,7 +85,7 @@ The tools behind each job:
 |---|---|
 | The model (one for all 226 price series; the mix takes half its predicted change) | LightGBM |
 | Re-run only what changed, and record which data made which result | DVC |
-| Keep a record of every experiment | MLflow |
+| Keep a record of experiments (on your own computer; each monthly run on GitHub keeps its own copy for a limited time) | MLflow |
 | Tests on every pull request, and a run on the 10th of each month that opens a pull request | GitHub Actions |
 | Answer requests | FastAPI in a Docker container |
 
@@ -97,6 +97,8 @@ uv run pytest -n auto     # about a minute, no internet needed
 uv run dvc repro          # the whole pipeline, about 8 minutes
 uv run uvicorn --factory foodprices.api:from_environment
 ```
+
+For the monthly run on GitHub, turn on *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*, and merge each month's pull request before the 10th of the next. GitHub does not start the usual tests for a pull request made by a workflow, so the monthly run does its own testing first.
 
 Then ask for the example above:
 

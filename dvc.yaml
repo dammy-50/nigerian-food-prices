@@ -7,8 +7,8 @@ stages:
     params: [through]
     outs: [data/raw/prices.csv]
   check:
-    cmd: python -m foodprices.cli check
-    deps: [data/raw/prices.csv, src/foodprices/check.py]
+    cmd: python -m foodprices.cli check ${through}
+    deps: [data/raw/prices.csv, src/foodprices/check.py, src/foodprices/config.py]
     outs: [data/check.json, data/odd_prices.csv]
   prepare:
     cmd: python -m foodprices.cli prepare
@@ -37,8 +37,10 @@ stages:
       metrics:
         - reports/scores_h${item}.json: {cache: false}
   promote:
+    # Does nothing once this month's forecasts are saved, so the two always agree.
     cmd: python -m foodprices.cli promote
     deps:
+      - data/monthly.csv
       - reports/scores_h1.json
       - reports/scores_h3.json
       - reports/scores_h6.json

@@ -66,3 +66,9 @@ def test_unknown_method_in_champion_file_is_refused(tmp_path):
     path.write_text('{"1": {"method": "magic"}}', encoding="utf-8")
     with pytest.raises(ValueError, match="magic"):
         read_champion(path)
+
+
+def test_champion_file_is_the_same_on_windows_and_linux(tmp_path):
+    path = tmp_path / "champion.json"
+    write_champion(path, {1: Decision("lgbm", "why")}, {1: True})
+    assert b"\r" not in path.read_bytes()

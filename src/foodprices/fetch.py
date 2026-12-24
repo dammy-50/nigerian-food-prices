@@ -41,13 +41,16 @@ def fetch_prices(
     client = client or httpx.Client(timeout=90, follow_redirects=True)
     try:
         with ThreadPoolExecutor(3) as pool:
-            return combine(list(pool.map(lambda c: _chunk(client, *c, sleep), chunks)))
+            return combine(
+                list(pool.map(lambda c: _chunk(client, *c, sleep, c == chunks[-1]), chunks))
+            )
     finally:
         if own:
             client.close()
 
 
-def _chunk(client: httpx.Client, start: date, end: date, sleep) -> pd.DataFrame:
+def _chunk(client: httpx.Client, start: date, end: date, sleep, may_be_empty) -> pd.DataFrame:
+    """One download. Only the newest years may have no prices, because they can come late."""
     params = {
         "country_code": "NG",
         "format": "csv",
@@ -61,6 +64,8 @@ def _chunk(client: httpx.Client, start: date, end: date, sleep) -> pd.DataFrame:
             df = pd.read_csv(io.BytesIO(reply.content), encoding="utf-8-sig", low_memory=False)
             if "value" not in df:
                 raise ValueError("the reply has no 'value' column")
+            if not may_be_empty and df["value"].isna().all():
+                raise ValueError("the reply has no prices")
             return df
         except (httpx.HTTPError, ValueError) as error:
             if wait is None:

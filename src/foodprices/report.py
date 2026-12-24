@@ -1,5 +1,7 @@
 """The monthly report, written for a person."""
 
+import math
+
 import pandas as pd
 
 from .config import HORIZONS
@@ -57,7 +59,9 @@ def write_report(
         )
 
     lines += ["", "4. THE DATA", ""]
-    if drift.moved:
+    if math.isnan(drift.score):
+        lines.append("Too few prices to say whether recent price moves are unusual.")
+    elif drift.moved:
         lines.append(f"Recent price moves are unusual (score {drift.score:.2f}, limit 0.25).")
         lines.append("Treat the forecasts with extra care.")
     else:

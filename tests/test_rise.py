@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 from conftest import prices
 
+from foodprices import rise
 from foodprices.prepare import features, monthly_table
 from foodprices.rise import rise_backtest, rise_passes, rose, usual_chance
 
@@ -50,3 +51,16 @@ def test_rise_must_be_at_least_3_percent_better():
     bt = make({0, 1, 2, 3})
     bt["chance"] = np.where(bt["rose"], 0.505, 0.495)  # better, but only by 2%
     assert not rise_passes(bt)
+
+
+def test_the_model_never_learns_from_the_months_it_is_tested_on(sample, monkeypatch):
+    h, calls = 3, []
+
+    def spy(train, age, now):
+        calls.append(1)
+        assert (train["month"] + h).max() <= now["month"].min()
+        return np.zeros(len(now))
+
+    monkeypatch.setattr(rise, "rise_chance", spy)
+    rise_backtest(monthly_table(sample), h)
+    assert len(calls) == 8

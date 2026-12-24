@@ -71,3 +71,28 @@ def test_big_jump_is_listed_not_removed():
     assert result.ok
     assert result.odd_prices["value"].tolist() == [350, 100]
     pd.testing.assert_frame_equal(df, before)
+
+
+def test_a_hole_in_the_middle_is_an_error():
+    df = prices([100] * 24)
+    result = check(df.drop(index=range(10, 14)), date(2021, 12, 31))
+    assert "2020-11" in result.errors[0] and "2021-02" in result.errors[0]
+
+
+def test_a_month_with_far_fewer_prices_than_usual_is_an_error():
+    foods = [prices([100] * 24, product=f"Food {i}") for i in range(10)]
+    df = pd.concat(foods, ignore_index=True)
+    thin = (df["period_date"] == "2021-06-30") & (df["product"] != "Food 0")
+    result = check(df[~thin], date(2021, 12, 31))
+    assert "2021-06" in result.errors[0]
+
+
+def test_the_newest_month_may_be_thin_because_markets_report_late():
+    foods = [prices([100] * (24 if i == 0 else 23), product=f"Food {i}") for i in range(10)]
+    assert check(pd.concat(foods), date(2021, 12, 31)).ok
+
+
+def test_months_fews_net_never_had_are_not_errors():
+    df = prices([100] * 24, start="2024-01")
+    gone = df["period_date"].str[:7].isin(["2025-02", "2025-03"])
+    assert check(df[~gone], date(2025, 12, 31)).ok

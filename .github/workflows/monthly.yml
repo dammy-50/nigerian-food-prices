@@ -26,6 +26,8 @@ jobs:
           ref: main
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked --all-extras
+      # GitHub does not start CI for a pull request opened by a workflow, so test here.
+      - run: uv run pytest -q -n auto
       - name: Get new prices, check them and mark old forecasts
         run: |
           uv run python -m foodprices.cli new-month
@@ -41,7 +43,7 @@ jobs:
       - name: Open a pull request with the report
         run: |
           MONTH=$(cut -d'"' -f2 params.yaml)
-          BRANCH="monthly/$MONTH-${{ github.run_id }}"
+          BRANCH="monthly/$MONTH-${{ github.run_id }}-${{ github.run_attempt }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"

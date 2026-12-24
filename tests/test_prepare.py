@@ -72,3 +72,19 @@ def test_clues_and_target_on_known_numbers():
     assert row["target"] == pytest.approx(3 * np.log(1.1))
     assert row["target_calendar_month"] == 7  # row 15 is April 2021, plus 3 months
     assert f["target"].tail(3).isna().all()
+
+
+def test_local_and_imported_food_stay_two_series():
+    table = monthly_table(
+        pd.concat([prices([100, 100]), prices([200, 200], product_source="Import")])
+    )
+    assert sorted(table.iloc[:, 0]) == [100, 200]
+
+
+def test_food_and_market_moves_are_averages():
+    up, flat = [100.0 * 1.1**i for i in range(24)], [100.0] * 24
+    same_market = pd.concat([prices(up), prices(flat, product="Yams")])
+    same_food = pd.concat([prices(up), prices(flat, market="Biu", admin_1="Borno")])
+    for df, clue in ((same_market, "market_move_1"), (same_food, "food_move_1")):
+        f = features(monthly_table(df), 1)
+        assert f[clue].dropna().unique() == pytest.approx(np.log(1.1) / 2)

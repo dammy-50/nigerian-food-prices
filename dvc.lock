@@ -5,12 +5,12 @@ stages:
     deps:
     - path: src/foodprices/config.py
       hash: md5
-      md5: 6c215ced07aae5c4664634935b0b9ac4
-      size: 519
+      md5: 3c2f5c770d0c03a9109f9dcdf75e2013
+      size: 655
     - path: src/foodprices/fetch.py
       hash: md5
-      md5: 954f3443d48b5e94978a7ad6eae14576
-      size: 2299
+      md5: d0bb63ffb6e2af32c34ff162eb55251b
+      size: 2576
     params:
       params.yaml:
         through: 2026-11
@@ -20,7 +20,7 @@ stages:
       md5: 599a04f637902b77add84b17b78adcf0
       size: 4869273
   check:
-    cmd: python -m foodprices.cli check
+    cmd: python -m foodprices.cli check 2026-11
     deps:
     - path: data/raw/prices.csv
       hash: md5
@@ -28,8 +28,12 @@ stages:
       size: 4869273
     - path: src/foodprices/check.py
       hash: md5
-      md5: fc5dbfe80874bff95140fcb4dc785e7f
-      size: 2842
+      md5: c89580e79794e1048f14604ae0ce362c
+      size: 3756
+    - path: src/foodprices/config.py
+      hash: md5
+      md5: 3c2f5c770d0c03a9109f9dcdf75e2013
+      size: 655
     outs:
     - path: data/check.json
       hash: md5
@@ -68,13 +72,13 @@ stages:
       size: 366617
     - path: src/foodprices/track.py
       hash: md5
-      md5: 1b4fcdeb5d001b4f5185ac6f29be44d0
-      size: 4558
+      md5: 814f609e6dc9e65083db97e492f6cdb1
+      size: 4780
     outs:
     - path: live/track_record.csv
       hash: md5
-      md5: ee0250639189ea3807d6fc1cefc03e36
-      size: 97
+      md5: c688e25a9504ef8bed4ef3642865bac6
+      size: 193
   evaluate@1:
     cmd: python -m foodprices.cli evaluate 1
     deps:
@@ -186,6 +190,10 @@ stages:
   promote:
     cmd: python -m foodprices.cli promote
     deps:
+    - path: data/monthly.csv
+      hash: md5
+      md5: 4412009709fd01a72e8c449eb82d118c
+      size: 366617
     - path: reports/scores_h1.json
       hash: md5
       md5: 3064e07ea26166bbb16189391f8819bd
@@ -200,13 +208,13 @@ stages:
       size: 754
     - path: src/foodprices/promote.py
       hash: md5
-      md5: 1c889e2c504c13c99b4ff1a2af427953
-      size: 2658
+      md5: 30e31448a996f1c6c0e7eaadccc1f91c
+      size: 2688
     outs:
     - path: live/champion.json
       hash: md5
-      md5: 473edc44170221d8ad5e64335e516961
-      size: 705
+      md5: 3d4562113f157f205f95437cebd9a7aa
+      size: 688
   forecast:
     cmd: python -m foodprices.cli forecast
     deps:
@@ -228,12 +236,12 @@ stages:
       size: 366617
     - path: live/champion.json
       hash: md5
-      md5: 473edc44170221d8ad5e64335e516961
-      size: 705
+      md5: 3d4562113f157f205f95437cebd9a7aa
+      size: 688
     - path: src/foodprices/track.py
       hash: md5
-      md5: 1b4fcdeb5d001b4f5185ac6f29be44d0
-      size: 4558
+      md5: 814f609e6dc9e65083db97e492f6cdb1
+      size: 4780
     outs:
     - path: live/forecasts
       hash: md5
@@ -257,12 +265,12 @@ stages:
       size: 1871
     - path: live/champion.json
       hash: md5
-      md5: 473edc44170221d8ad5e64335e516961
-      size: 705
+      md5: 3d4562113f157f205f95437cebd9a7aa
+      size: 688
     - path: live/track_record.csv
       hash: md5
-      md5: ee0250639189ea3807d6fc1cefc03e36
-      size: 97
+      md5: c688e25a9504ef8bed4ef3642865bac6
+      size: 193
     - path: reports/scores_h1.json
       hash: md5
       md5: 3064e07ea26166bbb16189391f8819bd
@@ -277,8 +285,8 @@ stages:
       size: 754
     - path: src/foodprices/report.py
       hash: md5
-      md5: 7efb735c61fd7f5e703d1a2b3dce202f
-      size: 2965
+      md5: bd0d45880cb6cffe83e5c64d2a620f9f
+      size: 3098
     outs:
     - path: reports/latest.txt
       hash: md5
