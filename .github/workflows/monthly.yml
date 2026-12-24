@@ -1,0 +1,61 @@
+name: Monthly update
+
+on:
+  schedule:
+    - cron: "0 7 10 * *"
+  workflow_dispatch:
+
+# issues: write is only for reporting a failed run.
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency: monthly-update
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked --all-extras
+      - name: Get new prices, check them and mark old forecasts
+        run: |
+          uv run python -m foodprices.cli new-month
+          uv run dvc repro mark
+      - name: Compare the methods, decide what is live, and forecast
+        run: |
+          uv run dvc repro
+          cat reports/latest.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mlflow
+          path: mlflow.db
+      - name: Open a pull request with the report
+        run: |
+          MONTH=$(cut -d'"' -f2 params.yaml)
+          BRANCH="monthly/$MONTH-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add live reports params.yaml dvc.lock
+          if git diff --cached --quiet; then
+            echo "Nothing changed, so there is nothing to review."
+            exit 0
+          fi
+          git commit -m "data: monthly update for $MONTH"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Monthly update: $MONTH" --body-file reports/latest.txt
+      - name: Report a failed run
+        if: failure()
+        run: |
+          gh issue create --title "Monthly update failed" \
+            --body "Nothing live was changed. Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
