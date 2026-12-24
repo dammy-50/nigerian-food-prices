@@ -20,7 +20,7 @@ def table():
 
 
 @pytest.fixture(scope="module")
-def backtests(table):
+def backtests(table, small_models):
     return {h: backtest(table, h, methods=("same_price", "lgbm")) for h in (1, 3, 6)}
 
 

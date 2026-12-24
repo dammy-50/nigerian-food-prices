@@ -27,7 +27,7 @@ def test_usual_chance_is_the_foods_own_past():
     assert out.tolist() == pytest.approx([1, 0.25, 0.5])
 
 
-def test_rise_backtest_gives_chances(sample):
+def test_rise_backtest_gives_chances(sample, small_models):
     bt = rise_backtest(monthly_table(sample), 3)
     assert bt["chance"].between(0, 1).all() and bt["usual_chance"].between(0, 1).all()
     assert (bt["block"] >= 0).all()

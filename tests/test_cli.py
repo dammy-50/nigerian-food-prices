@@ -48,7 +48,7 @@ def test_new_month_points_at_the_last_finished_month(project):
     assert (project / "params.yaml").read_text().strip() == 'through: "2026-12"'
 
 
-def test_whole_pipeline_runs_on_the_sample(project):
+def test_whole_pipeline_runs_on_the_sample(project, small_models):
     for step in ("check", "prepare", "mark"):
         cli.main([step], today=TODAY)
     for h in ("1", "3", "6"):
